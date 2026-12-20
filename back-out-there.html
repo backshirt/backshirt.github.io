@@ -92,6 +92,19 @@
       }
       .section-pad { padding: 60px 16px; }
       .buy-button { max-width: 280px; margin: 0 auto; }
+      .order-box { max-width: 420px; margin: 24px auto 0; text-align: left; }
+      .order-box h3 { text-align: center; font-weight: 700; margin-bottom: 4px; font-family: inherit; }
+      .order-box .price { text-align: center; color: #aaa; margin-top: 0; }
+      .order-box label { display: block; font-size: 0.85rem; margin-top: 12px; }
+      .order-box input, .order-box select, .order-box textarea {
+        width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px;
+        background: #141414; color: #f0f0f0; border: 1px solid #333; border-radius: 4px; font-family: inherit;
+      }
+      .order-box button { margin-top: 16px; width: 100%; padding: 12px; background: #f0f0f0; color: #0a0a0a;
+        border: 0; border-radius: 4px; font-weight: 700; font-family: inherit; cursor: pointer; }
+      .order-box button:disabled { opacity: 0.6; }
+      .order-box .fine { color: #888; font-size: 0.75rem; margin-top: 10px; }
+      #orderResult { margin-top: 12px; font-size: 0.9rem; }
     </style>
   </head>
   <body>
@@ -130,8 +143,47 @@
         </div>
       </div>
 
-      <div class="buy-button w3-center w3-padding-16">
-        <p><b>The Back Shirt store is moving.</b> New shop coming soon at <a href="https://evanlmann.com">evanlmann.com</a>.</p>
+      <div class="order-box">
+        <h3>Order</h3>
+        <p class="price">$49.99 · Black · printed to order</p>
+        <form id="orderForm" action="https://api.web3forms.com/submit" method="POST">
+          <input type="hidden" name="access_key" value="d845e49b-6041-4222-8c7f-64d746902fdc">
+          <input type="hidden" name="subject" value="Back Shirt order: Back Out There">
+          <input type="hidden" name="from_name" value="wearbackshirt.com">
+          <input type="hidden" name="product" value="Back Out There (Black)">
+          <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off">
+
+          <label>Size</label>
+          <select name="size" required>
+            <option value="">Choose a size</option>
+            <option value="S">S</option>
+            <option value="M">M</option>
+            <option value="L">L</option>
+            <option value="XL">XL</option>
+            <option value="XXL">XXL</option>
+          </select>
+
+          <label>Quantity</label>
+          <input type="number" name="quantity" value="1" min="1" max="10" required>
+
+          <label>Your name</label>
+          <input type="text" name="name" required>
+
+          <label>Email</label>
+          <input type="email" name="email" required>
+
+          <label>Shipping address</label>
+          <textarea name="shipping_address" rows="3" required></textarea>
+
+          <label>Anything else? <span style="color:#888">(optional)</span></label>
+          <textarea name="message" rows="2"></textarea>
+
+          <div class="h-captcha" data-captcha="true" style="margin-top:12px;"></div>
+
+          <button type="submit">Send order</button>
+          <p class="fine">Nothing is charged here. I'll email you your total with shipping and how to pay. Your shirt is printed and shipped after payment.</p>
+        </form>
+        <div id="orderResult"></div>
       </div>
     </section>
 
@@ -140,5 +192,26 @@
       <script async src="//www.instagram.com/embed.js"></script>
     </section>
 
+    <script src="https://web3forms.com/client/script.js" async defer></script>
+    <script>
+      (function () {
+        var form = document.getElementById('orderForm');
+        var result = document.getElementById('orderResult');
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var btn = form.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          result.textContent = 'Sending…';
+          fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(form) })
+            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (x) {
+              if (x.ok && x.j.success) { result.textContent = "Got it, thanks. I'll email you within a day with your total and how to pay."; form.reset(); }
+              else { result.textContent = x.j.message || 'Something went wrong. Please try again in a minute.'; }
+            })
+            .catch(function () { result.textContent = 'Network error. Please check your connection and try again.'; })
+            .finally(function () { btn.disabled = false; });
+        });
+      })();
+    </script>
   </body>
 </html>
